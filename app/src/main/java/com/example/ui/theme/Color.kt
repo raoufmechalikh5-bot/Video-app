@@ -2,6 +2,7 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+
 // Primary brand & dark studio palette (#0E0E10 background, #7C5CFF accent)
 val ClipWaveAccent = Color(0xFF7C5CFF)
 val ClipWaveAccentBright = Color(0xFF9C84FF)
