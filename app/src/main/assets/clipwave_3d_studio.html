@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>ClipWave 3D Studio</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0E0E10; font-family: system-ui, -apple-system, sans-serif; }
+    #glcanvas { width: 100vw; height: 100vh; display: block; touch-action: none; }
+    .hud {
+      position: fixed; left: 12px; right: 12px; bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none;
+    }
+    .dock {
+      pointer-events: auto;
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(22, 22, 27, 0.92);
+      border: 1px solid rgba(124, 92, 255, 0.4);
+      border-radius: 16px;
+      padding: 6px 8px;
+    }
+    .btn {
+      background: #24242E; color: #F5F5FA; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.active { background: #7C5CFF; border-color: #9C84FF; color: #FFFFFF; }
+    .btn.accent { background: #32D6FF; color: #06161D; border: none; }
+    .collapse-btn {
+      pointer-events: auto;
+      background: rgba(22, 22, 27, 0.92); color: #F5F5FA;
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 999px;
+      padding: 8px 12px; font-size: 12px; font-weight: 600;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="glcanvas"></canvas>
+  <div class="hud">
+    <div id="dock" class="dock">
+      <button class="btn active" id="presetHero" onclick="setCameraPreset(0)">Hero</button>
+      <button class="btn" id="presetTop" onclick="setCameraPreset(1)">Angle</button>
+      <button class="btn" id="presetClose" onclick="setCameraPreset(2)">Lens</button>
+      <button class="btn" id="toggleSpin" onclick="toggleSpin()">Spin</button>
+    </div>
+    <button class="collapse-btn" id="collapseBtn" onclick="toggleDock()">Hide HUD</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('glcanvas');
+    const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true, antialias: true })
+            || canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: true });
+
+    let dockOpen = true;
+    function toggleDock() {
+      dockOpen = !dockOpen;
+      document.getElementById('dock').classList.toggle('hidden', !dockOpen);
+      document.getElementById('collapseBtn').textContent = dockOpen ? 'Hide HUD' : '3D Controls';
+    }
+
+    let autoSpin = true;
+    function toggleSpin() {
+      autoSpin = !autoSpin;
+      document.getElementById('toggleSpin').classList.toggle('active', autoSpin);
+    }
+
+    // Damped spherical orbit camera
+    let targetYaw = 0.55, targetPitch = 0.34, targetDist = 5.4;
+    let curYaw = targetYaw, curPitch = targetPitch, curDist = targetDist;
+
+    function setCameraPreset(idx) {
+      ['presetHero', 'presetTop', 'presetClose'].forEach((id, i) => {
+        document.getElementById(id).classList.toggle('active', i === idx);
+      });
+      if (idx === 0) { targetYaw = 0.55; targetPitch = 0.34; targetDist = 5.4; }
+      if (idx === 1) { targetYaw = -0.85; targetPitch = 0.62; targetDist = 5.8; }
+      if (idx === 2) { targetYaw = 0.12; targetPitch = 0.18; targetDist = 3.7; }
+    }
+
+    // Touch / pointer orbit
+    let dragging = false, lastX = 0, lastY = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      targetYaw -= dx * 0.008;
+      targetPitch = Math.max(0.08, Math.min(1.25, targetPitch + dy * 0.007));
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
+
+    window.captureClipWaveSnapshot = function() {
+      try {
+        const dataUrl = canvas.toDataURL('image/png');
+        if (window.AndroidBridge && window.AndroidBridge.onSnapshotCaptured) {
+          window.AndroidBridge.onSnapshotCaptured(dataUrl);
+        }
+      } catch (e) {}
+    };
+
+    if (gl) {
+      const vsSrc = `
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        uniform mat4 uMVP;
+        uniform mat4 uModel;
+        varying vec3 vNorm;
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = uModel * vec4(aPos, 1.0);
+          vWorldPos = wp.xyz;
+          vNorm = normalize(mat3(uModel) * aNorm);
+          gl_Position = uMVP * vec4(aPos, 1.0);
+        }
+      `;
+      const fsSrc = `
+        precision mediump float;
+        varying vec3 vNorm;
+        varying vec3 vWorldPos;
+        uniform vec3 uColor;
+        uniform float uMetal;
+        uniform float uRough;
+        uniform vec3 uCamPos;
+        uniform float uIsFloor;
+        void main() {
+          vec3 N = normalize(vNorm);
+          vec3 V = normalize(uCamPos - vWorldPos);
+          vec3 L = normalize(vec3(3.5, 5.5, 4.0));
+          vec3 H = normalize(L + V);
+
+          // Studio key + cool hemisphere fill
+          float diff = max(dot(N, L), 0.0);
+          float hemi = 0.5 + 0.5 * N.y;
+          vec3 fill = mix(vec3(0.09, 0.10, 0.16), vec3(0.26, 0.34, 0.56), hemi);
+
+          float specPow = mix(96.0, 12.0, uRough);
+          float spec = pow(max(dot(N, H), 0.0), specPow) * mix(0.25, 1.35, uMetal);
+
+          vec3 baseCol = uColor;
+          if (uIsFloor > 0.5) {
+            float gx = abs(fract(vWorldPos.x * 0.8) - 0.5);
+            float gz = abs(fract(vWorldPos.z * 0.8) - 0.5);
+            float line = step(0.47, max(gx, gz));
+            float distFade = exp(-0.045 * dot(vWorldPos.xz, vWorldPos.xz));
+            float contactShadow = smoothstep(0.35, 1.65, length(vWorldPos.xz));
+            baseCol = mix(vec3(0.075, 0.075, 0.095), vec3(0.22, 0.18, 0.38), line * 0.55) * mix(0.28, 1.0, contactShadow) * distFade;
+            baseCol += vec3(0.055, 0.055, 0.068) * (1.0 - distFade);
+          }
+
+          vec3 col = baseCol * (fill * 0.85 + vec3(1.0, 0.94, 0.86) * diff * 0.95)
+                   + vec3(0.75, 0.70, 1.0) * spec * 0.55;
+
+          // Rim accent
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+          col += vec3(0.48, 0.36, 1.0) * fresnel * (0.28 + 0.3 * uMetal) * (1.0 - uIsFloor);
+
+          // ACES filmic tone curve
+          col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+          col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function compileShader(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      }
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const locPos = gl.getAttribLocation(prog, 'aPos');
+      const locNorm = gl.getAttribLocation(prog, 'aNorm');
+      const locMVP = gl.getUniformLocation(prog, 'uMVP');
+      const locModel = gl.getUniformLocation(prog, 'uModel');
+      const locColor = gl.getUniformLocation(prog, 'uColor');
+      const locMetal = gl.getUniformLocation(prog, 'uMetal');
+      const locRough = gl.getUniformLocation(prog, 'uRough');
+      const locCam = gl.getUniformLocation(prog, 'uCamPos');
+      const locFloor = gl.getUniformLocation(prog, 'uIsFloor');
+
+      function createBox(w, h, d) {
+        const x = w/2, y = h/2, z = d/2;
+        const p = [], n = [];
+        const faces = [
+          [[0,0,1], [[-x,-y,z],[x,-y,z],[x,y,z],[-x,-y,z],[x,y,z],[-x,y,z]]],
+          [[0,0,-1], [[x,-y,-z],[-x,-y,-z],[-x,y,-z],[x,-y,-z],[-x,y,-z],[x,y,-z]]],
+          [[1,0,0], [[x,-y,z],[x,-y,-z],[x,y,-z],[x,-y,z],[x,y,-z],[x,y,z]]],
+          [[-1,0,0], [[-x,-y,-z],[-x,-y,z],[-x,y,z],[-x,-y,-z],[-x,y,z],[-x,y,-z]]],
+          [[0,1,0], [[-x,y,z],[x,y,z],[x,y,-z],[-x,y,z],[x,y,-z],[-x,y,-z]]],
+          [[0,-1,0], [[-x,-y,-z],[x,-y,-z],[x,-y,z],[-x,-y,-z],[x,-y,z],[-x,-y,z]]]
+        ];
+        faces.forEach(([nm, pts]) => pts.forEach(pt => { p.push(...pt); n.push(...nm); }));
+        return uploadMesh(p, n);
+      }
+
+      function createCylinder(rTop, rBot, h, segs = 24, axis = 'z') {
+        const p = [], n = [];
+        const half = h / 2;
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2;
+          const a1 = ((i + 1) / segs) * Math.PI * 2;
+          const c0 = Math.cos(a0), s0 = Math.sin(a0);
+          const c1 = Math.cos(a1), s1 = Math.sin(a1);
+          const pushPt = (x, y, z, nx, ny, nz) => {
+            if (axis === 'z') { p.push(x, y, z); n.push(nx, ny, nz); }
+            else { p.push(x, z, y); n.push(nx, nz, ny); }
+          };
+          // Side quad
+          pushPt(c0*rBot, s0*rBot, -half, c0, s0, 0);
+          pushPt(c1*rBot, s1*rBot, -half, c1, s1, 0);
+          pushPt(c1*rTop, s1*rTop,  half, c1, s1, 0);
+          pushPt(c0*rBot, s0*rBot, -half, c0, s0, 0);
+          pushPt(c1*rTop, s1*rTop,  half, c1, s1, 0);
+          pushPt(c0*rTop, s0*rTop,  half, c0, s0, 0);
+          // Caps
+          pushPt(0, 0, half, 0, 0, 1);
+          pushPt(c0*rTop, s0*rTop, half, 0, 0, 1);
+          pushPt(c1*rTop, s1*rTop, half, 0, 0, 1);
+          pushPt(0, 0, -half, 0, 0, -1);
+          pushPt(c1*rBot, s1*rBot, -half, 0, 0, -1);
+          pushPt(c0*rBot, s0*rBot, -half, 0, 0, -1);
+        }
+        return uploadMesh(p, n);
+      }
+
+      function uploadMesh(posArr, normArr) {
+        const vb = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(posArr), gl.STATIC_DRAW);
+        const nb = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, nb);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normArr), gl.STATIC_DRAW);
+        return { vb, nb, count: posArr.length / 3 };
+      }
+
+      // Matrix helpers
+      function matIdentity() { return [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]; }
+      function matMul(a, b) {
+        const out = new Array(16);
+        for (let c = 0; c < 4; c++) {
+          for (let r = 0; r < 4; r++) {
+            out[c*4+r] = a[0*4+r]*b[c*4+0] + a[1*4+r]*b[c*4+1] + a[2*4+r]*b[c*4+2] + a[3*4+r]*b[c*4+3];
+          }
+        }
+        return out;
+      }
+      function matTrans(x, y, z) { return [1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]; }
+      function matRotY(a) { const c=Math.cos(a), s=Math.sin(a); return [c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]; }
+      function matRotZ(a) { const c=Math.cos(a), s=Math.sin(a); return [c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]; }
+      function matPersp(fov, aspect, near, far) {
+        const f = 1.0 / Math.tan(fov / 2), nf = 1 / (near - far);
+        return [f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,(2*far*near)*nf,0];
+      }
+      function matLookAt(eye, target, up) {
+        const zx = eye[0]-target[0], zy = eye[1]-target[1], zz = eye[2]-target[2];
+        const zl = Math.hypot(zx,zy,zz); const z = [zx/zl, zy/zl, zz/zl];
+        const xx = up[1]*z[2]-up[2]*z[1], xy = up[2]*z[0]-up[0]*z[2], xz = up[0]*z[1]-up[1]*z[0];
+        const xl = Math.hypot(xx,xy,xz); const x = [xx/xl, xy/xl, xz/xl];
+        const y = [z[1]*x[2]-z[2]*x[1], z[2]*x[0]-z[0]*x[2], z[0]*x[1]-z[1]*x[0]];
+        return [
+          x[0], y[0], z[0], 0,
+          x[1], y[1], z[1], 0,
+          x[2], y[2], z[2], 0,
+          -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]),
+          -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]),
+          -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]), 1
+        ];
+      }
+
+      // Composite 10-part cinema camera rig + floor plane
+      const floorMesh = createBox(14, 0.04, 14);
+      const bodyMesh = createBox(1.35, 0.92, 1.7);
+      const matteBoxMesh = createBox(0.95, 0.72, 0.25);
+      const handleTopMesh = createBox(0.24, 0.16, 1.15);
+      const handlePostMesh = createBox(0.2, 0.24, 0.18);
+      const lensBarrelMesh = createCylinder(0.42, 0.46, 0.65, 28, 'z');
+      const lensGlassMesh = createCylinder(0.32, 0.32, 0.08, 24, 'z');
+      const reelDiscMesh = createCylinder(0.56, 0.56, 0.18, 28, 'y');
+      const reelHubMesh = createCylinder(0.18, 0.18, 0.24, 18, 'y');
+      const baseMountMesh = createCylinder(0.45, 0.68, 0.22, 24, 'y');
+
+      function drawPart(mesh, modelMat, vpMat, color, metal, rough, isFloor = 0) {
+        const mvp = matMul(vpMat, modelMat);
+        gl.uniformMatrix4fv(locMVP, false, new Float32Array(mvp));
+        gl.uniformMatrix4fv(locModel, false, new Float32Array(modelMat));
+        gl.uniform3fv(locColor, color);
+        gl.uniform1f(locMetal, metal);
+        gl.uniform1f(locRough, rough);
+        gl.uniform1f(locFloor, isFloor);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vb);
+        gl.enableVertexAttribArray(locPos);
+        gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nb);
+        gl.enableVertexAttribArray(locNorm);
+        gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0);
+
+        gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+      }
+
+      let lastTime = performance.now();
+      let rigYaw = 0.0;
+      let reelSpin = 0.0;
+
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const w = canvas.clientWidth * window.devicePixelRatio;
+        const h = canvas.clientHeight * window.devicePixelRatio;
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w; canvas.height = h;
+        }
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.enable(gl.DEPTH_TEST);
+        gl.clearColor(0.055, 0.055, 0.068, 1.0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        const damp = 1.0 - Math.exp(-8.5 * dt);
+        curYaw += (targetYaw - curYaw) * damp;
+        curPitch += (targetPitch - curPitch) * damp;
+        curDist += (targetDist - curDist) * damp;
+
+        if (autoSpin) rigYaw += dt * 0.42;
+        reelSpin += dt * 2.1;
+
+        const eye = [
+          Math.sin(curYaw) * Math.cos(curPitch) * curDist,
+          Math.sin(curPitch) * curDist + 0.9,
+          Math.cos(curYaw) * Math.cos(curPitch) * curDist
+        ];
+        gl.uniform3fv(locCam, eye);
+
+        const proj = matPersp(0.72, canvas.width / Math.max(1, canvas.height), 0.1, 40.0);
+        const view = matLookAt(eye, [0, 0.95, 0], [0, 1, 0]);
+        const vp = matMul(proj, view);
+
+        // Ground studio floor
+        drawPart(floorMesh, matTrans(0, -0.02, 0), vp, [0.12, 0.12, 0.15], 0.1, 0.75, 1.0);
+
+        const rigRoot = matMul(matTrans(0, 0, 0), matRotY(rigYaw));
+
+        // 1. Tripod mount base
+        drawPart(baseMountMesh, matMul(rigRoot, matTrans(0, 0.11, 0)), vp, [0.18, 0.19, 0.24], 0.85, 0.28);
+        // 2. Main camera chassis
+        drawPart(bodyMesh, matMul(rigRoot, matTrans(0, 0.74, 0)), vp, [0.16, 0.16, 0.21], 0.45, 0.55);
+        // 3. Anodized lens barrel
+        drawPart(lensBarrelMesh, matMul(rigRoot, matTrans(0, 0.74, 1.08)), vp, [0.22, 0.22, 0.29], 0.9, 0.25);
+        // 4. Matte box front hood
+        drawPart(matteBoxMesh, matMul(rigRoot, matTrans(0, 0.74, 1.45)), vp, [0.09, 0.09, 0.12], 0.2, 0.8);
+        // 5. Coated cyan-violet optic element
+        drawPart(lensGlassMesh, matMul(rigRoot, matTrans(0, 0.74, 1.38)), vp, [0.20, 0.84, 1.0], 0.95, 0.08);
+        // 6-7. Top handle + posts
+        drawPart(handleTopMesh, matMul(rigRoot, matTrans(0, 1.44, -0.05)), vp, [0.49, 0.36, 1.0], 0.65, 0.32);
+        drawPart(handlePostMesh, matMul(rigRoot, matTrans(0, 1.26, 0.4)), vp, [0.22, 0.22, 0.27], 0.85, 0.3);
+        drawPart(handlePostMesh, matMul(rigRoot, matTrans(0, 1.26, -0.45)), vp, [0.22, 0.22, 0.27], 0.85, 0.3);
+
+        // 8-9. Dual rotating cinema film reels (angled sideways)
+        const reel1 = matMul(rigRoot, matMul(matTrans(-0.42, 1.56, -0.45), matMul(matRotZ(Math.PI/2), matRotY(reelSpin))));
+        const reel2 = matMul(rigRoot, matMul(matTrans(-0.42, 1.46, 0.38), matMul(matRotZ(Math.PI/2), matRotY(reelSpin * 1.1))));
+        drawPart(reelDiscMesh, reel1, vp, [0.85, 0.86, 0.92], 0.88, 0.22);
+        drawPart(reelHubMesh, reel1, vp, [0.49, 0.36, 1.0], 0.75, 0.25);
+        drawPart(reelDiscMesh, reel2, vp, [0.85, 0.86, 0.92], 0.88, 0.22);
+        drawPart(reelHubMesh, reel2, vp, [0.20, 0.84, 1.0], 0.75, 0.25);
+
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+  </script>
+</body>
+</html>

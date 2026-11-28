@@ -1,0 +1,375 @@
+package com.example.ui.i18n
+
+import com.example.data.model.ExportQuality
+import com.example.data.model.FilterPreset
+import com.example.data.model.OverlayFontStyle
+
+enum class AppLanguage(val code: String, val toggleLabel: String) {
+    EN("en", "العربية"),
+    AR("ar", "EN");
+
+    val isArabic: Boolean get() = this == AR
+}
+
+data class AppStrings(
+    val appName: String,
+    val studioSubtitle: String,
+    val newProject: String,
+    val recentProjects: String,
+    val noProjectsTitle: String,
+    val noProjectsSubtitle: String,
+    val untitledProject: String,
+    val clipsCount: (Int) -> String,
+    val editedJustNow: String,
+    val rename: String,
+    val duplicate: String,
+    val delete: String,
+    val cancel: String,
+    val save: String,
+    val confirmDeleteTitle: String,
+    val confirmDeleteMessage: String,
+    val projectNameHint: String,
+    val back: String,
+    val undo: String,
+    val redo: String,
+    val export: String,
+    val addClip: String,
+    val split: String,
+    val trim: String,
+    val speed: String,
+    val volume: String,
+    val text: String,
+    val filters: String,
+    val music: String,
+    val emptyTimelineTitle: String,
+    val emptyTimelineSubtitle: String,
+    val loadingPreview: String,
+    val play: String,
+    val pause: String,
+    val speedTitle: String,
+    val volumeTitle: String,
+    val muteClip: String,
+    val muteMusic: String,
+    val textTitle: String,
+    val enterTextHint: String,
+    val addTextBtn: String,
+    val updateTextBtn: String,
+    val deleteTextBtn: String,
+    val fontLabel: String,
+    val sizeLabel: String,
+    val colorLabel: String,
+    val dragTextHint: String,
+    val filtersTitle: String,
+    val applyToAllClips: String,
+    val musicTitle: String,
+    val pickAudioFromDevice: String,
+    val removeAudio: String,
+    val noMusicSelected: String,
+    val trimTitle: String,
+    val startTime: String,
+    val endTime: String,
+    val reorderHint: String,
+    val moveLeft: String,
+    val moveRight: String,
+    val exportTitle: String,
+    val resolution: String,
+    val quality: String,
+    val startExport: String,
+    val exportingVideo: String,
+    val exportComplete: String,
+    val saveToGallery: String,
+    val shareVideo: String,
+    val savedToGalleryToast: String,
+    val exportFailedToast: String,
+    val unsupportedFormatToast: String,
+    val nothingToSplitToast: String,
+    val nothingToExportToast: String,
+    val autoSaved: String,
+    val filterName: (FilterPreset) -> String,
+    val qualityName: (ExportQuality) -> String,
+    val fontStyleName: (OverlayFontStyle) -> String,
+    val copySuffix: String,
+    val aiStudio: String,
+    val aiStudioSubtitle: String,
+    val firebaseRequiredBannerTitle: String,
+    val firebaseRequiredBannerBody: String,
+    val tabVideoAi: String,
+    val tabImageAi: String,
+    val tabVoiceLive: String,
+    val tabMusicAi: String,
+    val tabSearchAi: String,
+    val tab3dStudio: String,
+    val promptHint: String,
+    val generateBtn: String,
+    val pickReferencePhoto: String,
+    val clearPhoto: String,
+    val aspectRatioLabel: String,
+    val addToTimeline: String,
+    val capture3dSnapshot: String,
+    val sendVoiceTurn: String,
+    val askVoiceHint: String,
+    val searchTrendsHint: String,
+    val searchBtn: String,
+    val musicClip30s: String,
+    val musicProFull: String,
+    val addedToTimelineToast: String
+)
+
+val EnglishStrings = AppStrings(
+    appName = "ClipWave",
+    studioSubtitle = "Mobile Video Studio",
+    newProject = "New Project",
+    recentProjects = "Your Projects",
+    noProjectsTitle = "Your timeline awaits",
+    noProjectsSubtitle = "Tap New Project to import videos or photos and start crafting edits.",
+    untitledProject = "Untitled Edit",
+    clipsCount = { n -> if (n == 1) "1 clip" else "$n clips" },
+    editedJustNow = "Just now",
+    rename = "Rename",
+    duplicate = "Duplicate",
+    delete = "Delete",
+    cancel = "Cancel",
+    save = "Save",
+    confirmDeleteTitle = "Delete project?",
+    confirmDeleteMessage = "This removes the project and its timeline edits from this device.",
+    projectNameHint = "Project name",
+    back = "Back",
+    undo = "Undo",
+    redo = "Redo",
+    export = "Export",
+    addClip = "Add Clip",
+    split = "Split",
+    trim = "Trim",
+    speed = "Speed",
+    volume = "Volume",
+    text = "Text",
+    filters = "Filters",
+    music = "Music",
+    emptyTimelineTitle = "Add your first clip",
+    emptyTimelineSubtitle = "Import videos or images from your device to build your timeline.",
+    loadingPreview = "Preparing studio preview...",
+    play = "Play",
+    pause = "Pause",
+    speedTitle = "Playback Speed",
+    volumeTitle = "Clip Volume",
+    muteClip = "Mute Clip Audio",
+    muteMusic = "Mute Music Track",
+    textTitle = "Text Overlay",
+    enterTextHint = "Type your caption...",
+    addTextBtn = "Add Text",
+    updateTextBtn = "Update Text",
+    deleteTextBtn = "Remove",
+    fontLabel = "Font",
+    sizeLabel = "Size",
+    colorLabel = "Color",
+    dragTextHint = "Drag text directly on the video preview to reposition it.",
+    filtersTitle = "Color Filters",
+    applyToAllClips = "Applied across preview & export",
+    musicTitle = "Background Music",
+    pickAudioFromDevice = "Choose Audio File",
+    removeAudio = "Remove Track",
+    noMusicSelected = "No music track added yet",
+    trimTitle = "Trim Clip",
+    startTime = "Start",
+    endTime = "End",
+    reorderHint = "Hold or use arrows to reorder clips",
+    moveLeft = "Move earlier",
+    moveRight = "Move later",
+    exportTitle = "Export MP4",
+    resolution = "Resolution",
+    quality = "Quality",
+    startExport = "Export Video",
+    exportingVideo = "Rendering your video...",
+    exportComplete = "Video Ready!",
+    saveToGallery = "Save to Movies",
+    shareVideo = "Share MP4",
+    savedToGalleryToast = "Saved to Movies/ClipWave!",
+    exportFailedToast = "Export failed. Please try another clip or resolution.",
+    unsupportedFormatToast = "Could not load selected media format.",
+    nothingToSplitToast = "Move the playhead inside a video clip to split.",
+    nothingToExportToast = "Add at least one clip before exporting.",
+    autoSaved = "Saved",
+    filterName = { preset ->
+        when (preset) {
+            FilterPreset.ORIGINAL -> "Original"
+            FilterPreset.WARM -> "Warm"
+            FilterPreset.COOL -> "Cool"
+            FilterPreset.BW -> "B&W"
+            FilterPreset.VINTAGE -> "Vintage"
+            FilterPreset.VIVID -> "Vivid"
+            FilterPreset.DRAMATIC -> "Dramatic"
+            FilterPreset.FADE -> "Fade"
+        }
+    },
+    qualityName = { q ->
+        when (q) {
+            ExportQuality.STANDARD -> "Standard"
+            ExportQuality.HIGH -> "High"
+            ExportQuality.ULTRA -> "Ultra"
+        }
+    },
+    fontStyleName = { f ->
+        when (f) {
+            OverlayFontStyle.BOLD_SANS -> "Modern"
+            OverlayFontStyle.DISPLAY -> "Display"
+            OverlayFontStyle.MONO -> "Mono"
+            OverlayFontStyle.ARABIC_CLEAN -> "Clean"
+        }
+    },
+    copySuffix = "Copy",
+    aiStudio = "AI & 3D Studio",
+    aiStudioSubtitle = "Video, Image, Live Voice, Music & 3D",
+    firebaseRequiredBannerTitle = "Firebase Required for Live AI",
+    firebaseRequiredBannerBody = "AI features currently show clearly labeled sample outputs because Firebase is not enabled. Enable Firebase to connect live Gemini models.",
+    tabVideoAi = "Video AI",
+    tabImageAi = "Image AI",
+    tabVoiceLive = "Voice Live",
+    tabMusicAi = "Music AI",
+    tabSearchAi = "Search",
+    tab3dStudio = "3D Scene",
+    promptHint = "Describe what you want to create...",
+    generateBtn = "Generate Sample",
+    pickReferencePhoto = "Attach Photo (Optional)",
+    clearPhoto = "Clear Photo",
+    aspectRatioLabel = "Aspect Ratio",
+    addToTimeline = "Add to Timeline",
+    capture3dSnapshot = "Capture 3D Frame",
+    sendVoiceTurn = "Send",
+    askVoiceHint = "Speak or type to test Live Voice...",
+    searchTrendsHint = "Ask for video trends, hooks, or live facts...",
+    searchBtn = "Search Grounding",
+    musicClip30s = "Short Clip (30s)",
+    musicProFull = "Full Track (90s)",
+    addedToTimelineToast = "Added to timeline!"
+)
+
+val ArabicStrings = AppStrings(
+    appName = "ClipWave",
+    studioSubtitle = "استوديو مونتاج الجوال",
+    newProject = "مشروع جديد",
+    recentProjects = "مشاريعك",
+    noProjectsTitle = "الخط الزمني بانتظارك",
+    noProjectsSubtitle = "اضغط على مشروع جديد لاستيراد الفيديوهات والصور وبدء المونتاج.",
+    untitledProject = "مشروع بدون عنوان",
+    clipsCount = { n -> if (n == 1) "مقطع واحد" else "$n مقاطع" },
+    editedJustNow = "الآن",
+    rename = "إعادة تسمية",
+    duplicate = "تكرار",
+    delete = "حذف",
+    cancel = "إلغاء",
+    save = "حفظ",
+    confirmDeleteTitle = "حذف المشروع؟",
+    confirmDeleteMessage = "سيتم حذف المشروع وتعديلاته من هذا الجهاز.",
+    projectNameHint = "اسم المشروع",
+    back = "رجوع",
+    undo = "تراجع",
+    redo = "إعادة",
+    export = "تصدير",
+    addClip = "إضافة مقطع",
+    split = "تقسيم",
+    trim = "قص",
+    speed = "السرعة",
+    volume = "الصوت",
+    text = "نص",
+    filters = "فلاتر",
+    music = "موسيقى",
+    emptyTimelineTitle = "أضف أول مقطع",
+    emptyTimelineSubtitle = "استورد فيديوهات أو صوراً من جهازك لبناء مشروعك.",
+    loadingPreview = "جارٍ تجهيز المعاينة...",
+    play = "تشغيل",
+    pause = "إيقاف مؤقت",
+    speedTitle = "سرعة التشغيل",
+    volumeTitle = "مستوى صوت المقطع",
+    muteClip = "كتم صوت المقطع",
+    muteMusic = "كتم الموسيقى",
+    textTitle = "إضافة نص",
+    enterTextHint = "اكتب النص هنا...",
+    addTextBtn = "إضافة النص",
+    updateTextBtn = "تحديث النص",
+    deleteTextBtn = "إزالة",
+    fontLabel = "الخط",
+    sizeLabel = "الحجم",
+    colorLabel = "اللون",
+    dragTextHint = "اسحب النص مباشرة على شاشة المعاينة لتغيير موقعه.",
+    filtersTitle = "فلاتر الألوان",
+    applyToAllClips = "تُطبق على المعاينة والتصدير",
+    musicTitle = "موسيقى الخلفية",
+    pickAudioFromDevice = "اختر ملفاً صوتياً",
+    removeAudio = "إزالة الموسيقى",
+    noMusicSelected = "لم تتم إضافة موسيقى بعد",
+    trimTitle = "قص المقطع",
+    startTime = "البداية",
+    endTime = "النهاية",
+    reorderHint = "استخدم الأسهم أو اسحب لإعادة الترتيب",
+    moveLeft = "تقديم",
+    moveRight = "تأخير",
+    exportTitle = "تصدير MP4",
+    resolution = "الدقة",
+    quality = "الجودة",
+    startExport = "تصدير الفيديو",
+    exportingVideo = "جارٍ معالجة الفيديو...",
+    exportComplete = "الفيديو جاهز!",
+    saveToGallery = "حفظ في المعرض",
+    shareVideo = "مشاركة MP4",
+    savedToGalleryToast = "تم الحفظ في Movies/ClipWave!",
+    exportFailedToast = "فشل التصدير. جرّب مقطعاً أو دقة أخرى.",
+    unsupportedFormatToast = "تعذر تحميل صيغة الوسائط المحددة.",
+    nothingToSplitToast = "حرّك المؤشر داخل مقطع فيديو لتقسيمه.",
+    nothingToExportToast = "أضف مقطعاً واحداً على الأقل قبل التصدير.",
+    autoSaved = "تم الحفظ",
+    filterName = { preset ->
+        when (preset) {
+            FilterPreset.ORIGINAL -> "أصلي"
+            FilterPreset.WARM -> "دافئ"
+            FilterPreset.COOL -> "بارد"
+            FilterPreset.BW -> "أبيض وأسود"
+            FilterPreset.VINTAGE -> "كلاسيكي"
+            FilterPreset.VIVID -> "حيوي"
+            FilterPreset.DRAMATIC -> "درامي"
+            FilterPreset.FADE -> "باهت"
+        }
+    },
+    qualityName = { q ->
+        when (q) {
+            ExportQuality.STANDARD -> "قياسية"
+            ExportQuality.HIGH -> "عالية"
+            ExportQuality.ULTRA -> "فائقة"
+        }
+    },
+    fontStyleName = { f ->
+        when (f) {
+            OverlayFontStyle.BOLD_SANS -> "حديث"
+            OverlayFontStyle.DISPLAY -> "عريض"
+            OverlayFontStyle.MONO -> "أحادي"
+            OverlayFontStyle.ARABIC_CLEAN -> "عربي"
+        }
+    },
+    copySuffix = "نسخة",
+    aiStudio = "استوديو الذكاء و3D",
+    aiStudioSubtitle = "فيديو، صور، صوت حي، موسيقى ومشهد ثلاثي الأبعاد",
+    firebaseRequiredBannerTitle = "يلزم تفعيل Firebase للذكاء الاصطناعي الحي",
+    firebaseRequiredBannerBody = "تعرض ميزات الذكاء الاصطناعي حالياً نماذج تجريبية موضحة لأن Firebase غير مفعّل. فعّل Firebase للاتصال بنماذج Gemini الحية.",
+    tabVideoAi = "فيديو AI",
+    tabImageAi = "صور AI",
+    tabVoiceLive = "صوت حي",
+    tabMusicAi = "موسيقى",
+    tabSearchAi = "بحث",
+    tab3dStudio = "مشهد 3D",
+    promptHint = "صف ما تريد إنشاءه...",
+    generateBtn = "إنشاء نموذج تجريبي",
+    pickReferencePhoto = "إرفاق صورة (اختياري)",
+    clearPhoto = "إزالة الصورة",
+    aspectRatioLabel = "نسبة العرض",
+    addToTimeline = "إضافة للخط الزمني",
+    capture3dSnapshot = "التقاط إطار 3D",
+    sendVoiceTurn = "إرسال",
+    askVoiceHint = "اكتب رسالتك لتجربة المحادثة الصوتية الحية...",
+    searchTrendsHint = "ابحث عن أفكار الفيديو أو أحدث المواضيع...",
+    searchBtn = "بحث مدعوم",
+    musicClip30s = "مقطع قصير (30 ث)",
+    musicProFull = "مقطع كامل (90 ث)",
+    addedToTimelineToast = "تمت الإضافة للخط الزمني!"
+)
+
+fun stringsFor(language: AppLanguage): AppStrings =
+    if (language == AppLanguage.AR) ArabicStrings else EnglishStrings

@@ -1,0 +1,6 @@
+{
+  "name": "ClipWave",
+  "description": "Mobile video editor with multi-clip timeline, trim and split tools, speed control, filters, draggable text overlays, background music, and MP4 export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
